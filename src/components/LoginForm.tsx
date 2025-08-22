@@ -5,7 +5,7 @@ import { AuthContext, type IAuthContext } from "../App";
 function LoginForm() {
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
-  const { isAuth, setAuthState } = useContext<IAuthContext>(AuthContext);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPassword(e.target.value);
@@ -14,58 +14,77 @@ function LoginForm() {
     setEmail(e.target.value);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsLoading(true);
+    
     const finalData = {
       email,
       password,
     };
 
-    axios
-      .post("http://localhost:5000/users/login", finalData)
-      .then((response) => {
-        const token = response.data.accessToken;
-        localStorage.setItem("accessToken", token);
-        window.location.href = "/";
-
-        window.location.href = "/";
-        // alert("User logged in successfully!");
-      })
-      .catch((error) => {
-        console.log("error => ", error);
-        const errors = error?.response?.data?.message || "An error occurred";
-        alert(errors);
-      });
+    try {
+      const response = await axios.post("http://localhost:5000/users/login", finalData);
+      const token = response.data.accessToken;
+      localStorage.setItem("accessToken", token);
+      window.location.href = "/";
+    } catch (error: any) {
+      console.log("error => ", error);
+      const errors = error?.response?.data?.message || "An error occurred";
+      alert(errors);
+    } finally {
+      setIsLoading(false);
+    }
   };
-  return (
-    <>
-      <h1>Login Form</h1>
-      <p>Login to Continue</p>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="email">Email:</label>
-          <input
-            type="email"
-            name="search_email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={handleEmailChange}
-          />
-        </div>
-        <div>
-          <label htmlFor="password">Password:</label>
-          <input
-            type="password"
-            name="search_password"
-            placeholder="Enter your password"
-            value={password}
-            onChange={handlePasswordChange}
-          />
-        </div>
 
-        <button type="submit">Login</button>
-      </form>
-    </>
+  return (
+    <div className="page-container">
+      <div className="form-container">
+        <div className="page-header">
+          <h1>Welcome Back</h1>
+          <p>Sign in to your QuizMaster Pro account</p>
+        </div>
+        
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="email">Email Address</label>
+            <input
+              type="email"
+              name="email"
+              id="email"
+              placeholder="Enter your email address"
+              value={email}
+              onChange={handleEmailChange}
+              required
+              disabled={isLoading}
+            />
+          </div>
+          
+          <div className="form-group">
+            <label htmlFor="password">Password</label>
+            <input
+              type="password"
+              name="password"
+              id="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={handlePasswordChange}
+              required
+              disabled={isLoading}
+            />
+          </div>
+
+          <button 
+            type="submit" 
+            className="btn-primary"
+            disabled={isLoading}
+          >
+            {isLoading ? "Signing In..." : "Sign In"}
+          </button>
+        </form>
+      </div>
+    </div>
   );
 }
+
 export default LoginForm;

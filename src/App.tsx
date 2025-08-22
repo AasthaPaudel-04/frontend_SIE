@@ -5,6 +5,7 @@ import AboutUsPage from "./pages/AboutUsPage";
 import Navbar from "./components/Navbar";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
+import ProfilePage from "./pages/ProfilePage"; 
 import { createContext, useEffect, useState } from "react";
 import axios from "axios";
 import CreateQuestionSetPage from "./pages/QuestionSet/CreateQuestionSetPage";
@@ -96,6 +97,7 @@ function App() {
         {/* auth routes */}
         {authState.isAuth && (
           <>
+            <Route path="/profile" element={<ProfilePage />} /> {/* Added profile route */}
             <Route path="/questionset/list" element={<ListQuestionSetPage />} />
             <Route
               path="/questionset/:id/attempt"

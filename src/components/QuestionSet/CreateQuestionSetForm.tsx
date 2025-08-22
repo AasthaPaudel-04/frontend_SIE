@@ -5,6 +5,7 @@ import {
   useForm,
   useFormContext,
 } from "react-hook-form";
+import { useState } from "react";
 
 export interface QuestionSetForm {
   title: string;
@@ -15,6 +16,8 @@ export interface QuestionSetForm {
 }
 
 function CreateQuestionSetForm() {
+  const [isLoading, setIsLoading] = useState(false);
+  
   const defaultValues: QuestionSetForm = {
     title: "",
     questions: [
@@ -27,33 +30,60 @@ function CreateQuestionSetForm() {
 
   const methods = useForm({ defaultValues });
   const { watch, register, handleSubmit } = methods;
-  console.log("form values => ", watch());
 
-  const onSubmitHandler = (data: QuestionSetForm) => {
+  const onSubmitHandler = async (data: QuestionSetForm) => {
+    setIsLoading(true);
     const accessToken = localStorage.getItem("accessToken");
-    axios
-      .post("http://localhost:5000/api/admin/questionset/create", data, {
+    
+    try {
+      await axios.post("http://localhost:5000/api/admin/questionset/create", data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
-      })
-      .then((res) => {
-        alert("Question Set Created Successfully");
-      })
-      .catch((err) => {});
+      });
+      alert("Question Set Created Successfully");
+      methods.reset();
+    } catch (error) {
+      alert("Error creating question set");
+    } finally {
+      setIsLoading(false);
+    }
   };
+
   return (
-    <div>
-      <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onSubmitHandler)}>
-          <div>
-            <label>Enter Title</label>
-            <input {...register("title")} placeholder="Enter Title" />
-          </div>
-          <CreateQuestions />
-          <button type="submit">Create QuestionSet</button>
-        </form>
-      </FormProvider>
+    <div className="page-container">
+      <div className="page-header">
+        <h1>Create Question Set</h1>
+        <p>Design engaging quizzes for your students</p>
+      </div>
+      
+      <div className="question-set-form">
+        <FormProvider {...methods}>
+          <form onSubmit={handleSubmit(onSubmitHandler)}>
+            <div className="form-group">
+              <label>Question Set Title</label>
+              <input 
+                {...register("title")} 
+                placeholder="Enter a descriptive title for your quiz"
+                className="question-input"
+                required
+              />
+            </div>
+            
+            <CreateQuestions />
+            
+            <div className="form-actions">
+              <button 
+                type="submit" 
+                className="btn-primary"
+                disabled={isLoading}
+              >
+                {isLoading ? "Creating..." : "Create Question Set"}
+              </button>
+            </div>
+          </form>
+        </FormProvider>
+      </div>
     </div>
   );
 }
@@ -74,30 +104,54 @@ function CreateQuestions() {
   };
 
   return (
-    <div>
-      <h1>Create Questions</h1>
-      {fields?.map((field, index) => {
+    <div className="questions-section">
+      <div className="section-header">
+        <h2>Questions ({fields.length})</h2>
+        <button 
+          type="button" 
+          onClick={AddQuestionHandler}
+          className="btn-success"
+        >
+          + Add Question
+        </button>
+      </div>
+      
+      {fields.map((field, index) => {
         const RemoveQuestionHandler = () => {
-          remove(index);
+          if (fields.length > 1) {
+            remove(index);
+          }
         };
+        
         return (
-          <div key={index}>
-            <input
-              {...register(`questions.${index}.questionText`)}
-              placeholder="Enter Questions"
-            />
-            <button type="button" onClick={RemoveQuestionHandler}>
-              Remove
-            </button>
+          <div key={field.id} className="question-container">
+            <div className="question-header">
+              <h3>Question {index + 1}</h3>
+              {fields.length > 1 && (
+                <button 
+                  type="button" 
+                  onClick={RemoveQuestionHandler}
+                  className="btn-danger"
+                >
+                  Remove Question
+                </button>
+              )}
+            </div>
+            
+            <div className="form-group">
+              <label>Question Text</label>
+              <input
+                {...register(`questions.${index}.questionText`)}
+                placeholder="Enter your question here..."
+                className="question-input"
+                required
+              />
+            </div>
 
             <CreateChoices questionIndex={index} />
           </div>
         );
       })}
-
-      <button type="button" onClick={AddQuestionHandler}>
-        Add Questions
-      </button>
     </div>
   );
 }
@@ -112,38 +166,64 @@ function CreateChoices({ questionIndex }: { questionIndex: number }) {
 
   const AddChoicesHandler = () => {
     append({
-      label: fields?.length.toString(),
+      label: String.fromCharCode(65 + fields.length), // A, B, C, D...
       text: "",
       correctAnswer: false,
     });
   };
+
   return (
-    <div>
-      {fields?.map((field, index) => {
+    <div className="choices-section">
+      <div className="choices-header">
+        <h4>Answer Choices</h4>
+        <button 
+          type="button" 
+          onClick={AddChoicesHandler}
+          className="btn-secondary"
+        >
+          + Add Choice
+        </button>
+      </div>
+      
+      {fields.length === 0 && (
+        <p className="no-choices">No choices added yet. Click "Add Choice" to get started.</p>
+      )}
+      
+      {fields.map((field, index) => {
         const RemoveChoiceHandler = () => {
           remove(index);
         };
+        
         return (
-          <div key={index}>
-            <input
-              type="checkbox"
-              {...register(
-                `questions.${questionIndex}.choices.${index}.correctAnswer`
-              )}
-            />
+          <div key={field.id} className="choice-container">
+            <div className="choice-checkbox-container">
+              <input
+                type="checkbox"
+                {...register(
+                  `questions.${questionIndex}.choices.${index}.correctAnswer`
+                )}
+                className="choice-checkbox"
+              />
+              <label className="checkbox-label">Correct Answer</label>
+            </div>
+            
             <input
               {...register(`questions.${questionIndex}.choices.${index}.text`)}
-              placeholder="Enter Choice"
+              placeholder={`Choice ${String.fromCharCode(65 + index)}`}
+              className="choice-input"
+              required
             />
-            <button type="button" onClick={RemoveChoiceHandler}>
-              Remove Choice
+            
+            <button 
+              type="button" 
+              onClick={RemoveChoiceHandler}
+              className="btn-danger btn-small"
+            >
+              Remove
             </button>
           </div>
         );
       })}
-      <button type="button" onClick={AddChoicesHandler}>
-        Add Choices
-      </button>
     </div>
   );
 }
